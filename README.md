@@ -1,34 +1,65 @@
-# python-totp-generator
+# Python TOTP Generator
 
-Repo đang ở giai đoạn tạo khung. Mục tiêu là tự viết một ứng dụng terminal bằng Python, chỉ dùng thư viện chuẩn, để hiểu cách TOTP tạo mã dùng một lần cho xác thực hai yếu tố (2FA).
+## Overview
 
-Ứng dụng dự kiến nhận khóa Base32 mẫu và Unix timestamp (tính bằng giây) để sinh mã theo RFC 6238. Cấu hình mặc định là 6 chữ số và chu kỳ 30 giây. Chế độ 8 chữ số dùng để đối chiếu dữ liệu mẫu trong Phụ lục B. Giai đoạn học chỉ dùng khóa mẫu. Quét QR, lưu khóa trong kho thông tin xác thực của hệ điều hành và giao diện đồ họa dành cho giai đoạn sau.
+Python TOTP Generator is a command-line tool that uses a Base32-encoded shared secret and the current time to generate a time-based one-time password (TOTP). The project implements the HMAC-SHA1 variant of RFC 6238 to show how authenticator apps generate codes for two-factor authentication (2FA). [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html)
 
-## Cấu trúc thư mục
+## Features
 
-```text
-python-totp-generator/
-├── README.md
-├── .gitignore
-├── totp_generator/
-│   ├── __init__.py
-│   ├── totp.py
-│   └── cli.py
-└── tests/
-    └── test_totp.py
+- The CLI prints one six-digit code for the current 30-second time step.
+- `generate_totp()` accepts an explicit Unix timestamp, supports six or eight digits and custom time steps, and preserves leading zeros.
+- The generator accepts lowercase Base32 and fills in missing padding. The CLI reports empty or malformed keys.
+
+A desktop GUI, QR scanning, and operating-system key storage are possible future extensions.
+
+## Getting Started
+
+Use Python 3.7 or later. The project uses only the standard library, including `hmac.digest()`, which was introduced in Python 3.7. [Python `hmac` documentation](https://docs.python.org/3/library/hmac.html#hmac.digest)
+
+Open PowerShell in the repository root and run the CLI. The `-X utf8` option tells Python to use UTF-8 for its Vietnamese prompt and messages.
+
+```powershell
+python -X utf8 -m totp_generator.cli
 ```
 
-## Vai trò của các tệp
+When prompted, paste the public test key shown in the example below. The CLI prints a code for the current time and exits.
 
-- `README.md` ghi mục tiêu và bài tập đầu tiên.
-- `.gitignore` bỏ qua môi trường ảo và tệp đệm do Python tạo.
-- `totp_generator/__init__.py` đánh dấu thư mục là một gói Python.
-- `totp_generator/totp.py` là nơi viết hàm sinh mã TOTP.
-- `totp_generator/cli.py` là nơi viết phần nhập khóa mẫu và hiển thị mã trong terminal.
-- `tests/test_totp.py` liệt kê các ca kiểm thử sẽ tự viết.
+### Run the Tests
 
-## Bài tập đầu tiên
+The tests cover the RFC 6238 SHA-1 vectors, time-step boundaries, leading zeros, and CLI input handling.
 
-Trong `totp_generator/totp.py`, tự viết hàm sinh mã TOTP bằng SHA-1 với chu kỳ 30 giây. Hàm nhận khóa Base32 mẫu, Unix timestamp và số chữ số (mặc định 6, có thể chọn 8). Hàm trả về chuỗi có đúng độ dài yêu cầu, giữ cả số `0` ở đầu.
+```powershell
+python -m unittest discover -s tests -v
+```
 
-Để tự kiểm tra, dùng khóa `GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ` và timestamp `1111111109`. Kết quả phải là `"07081804"` khi chọn 8 chữ số và `"081804"` khi dùng mặc định 6 chữ số. Mã 8 chữ số lấy từ dòng SHA-1 trong [Phụ lục B của RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html#appendix-B).
+## Example
+
+To reproduce a known result, call `generate_totp()` with the public RFC test key and Unix timestamp `59`. The example uses the default 30-second time step. [RFC 6238, Appendix B](https://www.rfc-editor.org/rfc/rfc6238.html#appendix-B)
+
+```powershell
+@'
+from totp_generator.totp import generate_totp
+
+secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+print(generate_totp(secret, timestamp=59, digits=8))
+print(generate_totp(secret, timestamp=59))
+'@ | python -
+```
+
+The first line is the RFC's eight-digit result. The second line uses the generator's default six-digit setting.
+
+```text
+94287082
+287082
+```
+
+## How It Works
+
+1. **Decode the secret.** Base32 represents the shared secret as text. Decoding it recovers the bytes used as the HMAC key.
+2. **Compute the time counter.** Divide Unix time in seconds by the time-step length and keep the integer quotient. Encode the counter as eight big-endian bytes.
+3. **Compute HMAC-SHA1.** Use the decoded secret as the key and the counter bytes as the message.
+4. **Format the TOTP.** Extract a 31-bit integer from the digest using dynamic truncation. Take the last six or eight decimal digits and pad with leading zeros as needed.
+
+An authenticator and a verifier can compute the same code independently when they use the same secret, time counter, and code length.
+
+The algorithm lives in `totp_generator/totp.py`. The terminal interface lives in `totp_generator/cli.py`. The `tests/` directory covers both.
