@@ -28,3 +28,12 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 1)
         self.assertIn("khóa Base32 mẫu hợp lệ", errors.getvalue())
+
+    def test_reports_empty_key(self):
+        errors = StringIO()
+        # Nhấn Enter ngay ở lời nhắc sẽ gửi một chuỗi rỗng.
+        with patch("builtins.input", return_value=""), redirect_stderr(errors):
+            exit_code = main()
+
+        self.assertEqual(exit_code, 1)
+        self.assertIn("khóa Base32 mẫu hợp lệ", errors.getvalue())
