@@ -37,6 +37,7 @@ def main() -> None:
     code_label.pack(pady=(12, 0))
     error_label.pack()
 
+    secret_entry.bind("<Return>", lambda _event: on_generate())
     secret_entry.focus_set()
     window.mainloop()
 
