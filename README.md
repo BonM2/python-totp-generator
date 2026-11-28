@@ -2,15 +2,16 @@
 
 ## Overview
 
-Python TOTP Generator is a command-line tool that uses a Base32-encoded shared secret and the current time to generate a time-based one-time password (TOTP). The project implements the HMAC-SHA1 variant of RFC 6238 to show how authenticator apps generate codes for two-factor authentication (2FA). [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html)
+Python TOTP Generator uses a Base32-encoded shared secret and the current time to generate a time-based one-time password (TOTP). It provides a command-line tool and a Tkinter desktop app. The project implements the HMAC-SHA1 variant of RFC 6238 to show how authenticator apps generate codes for two-factor authentication (2FA). [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html)
 
 ## Features
 
 - The CLI prints one six-digit code for the current 30-second time step.
+- The Mini 2FA desktop app generates a six-digit code on demand and clears the previous code when the key is invalid.
 - `generate_totp()` accepts an explicit Unix timestamp, supports six or eight digits and custom time steps, and preserves leading zeros.
 - The generator accepts lowercase Base32 and fills in missing padding. The CLI reports empty or malformed keys.
 
-A desktop GUI, QR scanning, and operating-system key storage are possible future extensions.
+QR scanning and operating-system key storage are possible future extensions.
 
 ## Getting Started
 
@@ -23,6 +24,16 @@ python -m totp_generator.cli
 ```
 
 When prompted, paste the public test key shown in the example below. The CLI prints a code for the current time and exits.
+
+### Launch Mini 2FA
+
+Run `python -m tkinter` to check that Tkinter can open a window. Close the demo window, then start the app from the repository root.
+
+```powershell
+python -m totp_generator.gui.app
+```
+
+Paste the public test key into the Base32 key field and select **Tạo mã** to generate a code for the current time.
 
 ### Run the Tests
 
@@ -62,4 +73,4 @@ The first line is the RFC's eight-digit result. The second line uses the generat
 
 An authenticator and a verifier can compute the same code independently when they use the same secret, time counter, and code length.
 
-The algorithm lives in `totp_generator/totp.py`. The terminal interface lives in `totp_generator/cli.py`. The `tests/` directory covers both.
+The algorithm lives in `totp_generator/totp.py`. The terminal interface lives in `totp_generator/cli.py`, and the desktop interface lives in `totp_generator/gui/app.py`. The `tests/` directory covers the algorithm and CLI.
