@@ -1,4 +1,4 @@
-"""Sinh mã TOTP từ khóa mẫu và thời điểm theo RFC 6238."""
+"""Generate TOTP codes from a sample key and timestamp using RFC 6238."""
 
 from base64 import b32decode
 from hmac import digest
@@ -7,7 +7,7 @@ from hmac import digest
 def generate_totp(secret: str, timestamp: int, digits: int = 6, period: int = 30) -> str:
     """Return the SHA-1 TOTP code for a Base32 secret and Unix time in seconds."""
 
-    # Kiểm tra số chữ số, độ dài mỗi khoảng thời gian và dữ liệu đầu vào.
+    # Validate the code length, time step, timestamp, and secret.
     if digits not in (6, 8):
         raise ValueError("digits must be 6 or 8")
     if period <= 0:
@@ -17,28 +17,28 @@ def generate_totp(secret: str, timestamp: int, digits: int = 6, period: int = 30
     if not secret:
         raise ValueError("secret must not be empty")
 
-    # Thêm dấu "=" nếu cần để độ dài chuỗi là bội số của 8.
-    # Giải mã khóa Base32 thành bytes. casefold=True cho phép nhập chữ thường.
+    # Add "=" padding until the length is a multiple of eight.
+    # Decode the Base32 secret to bytes. casefold=True accepts lowercase letters.
     key = b32decode(secret + "=" * (-len(secret) % 8), casefold=True)
 
-    # Tính số thứ tự của khoảng thời gian hiện tại.
-    # Ví dụ, với period = 30, các giây từ 60 đến 89 đều cho time_step = 2.
+    # Compute the index of the current time step.
+    # With period = 30, timestamps from 60 through 89 all give time_step = 2.
     time_step = timestamp // period
 
-    # Biểu diễn bộ đếm bằng đúng 8 byte, với byte có trọng số cao ở bên trái.
-    counter = time_step.to_bytes(8, "big") # 00 00 00 00 00 00 00 00
-    
-    # Tính HMAC-SHA1 từ khóa bí mật và bộ đếm. Kết quả dài 20 byte.
+    # Encode the counter as eight bytes, with the most significant byte first.
+    counter = time_step.to_bytes(8, "big")
+
+    # Compute the 20-byte HMAC-SHA1 digest using the secret and counter.
     mac = digest(key, counter, "sha1")
 
-    # Lấy 4 bit thấp của byte cuối để xác định vị trí bắt đầu, từ 0 đến 15.
-    # Ví dụ, nếu byte cuối là 0xAB thì offset là 0x0B, tức 11.
+    # Use the last byte's four low bits to select an offset from 0 through 15.
+    # For example, a last byte of 0xAB gives an offset of 0x0B, or 11.
     offset = mac[-1] & 0x0F
 
-    # Đọc 4 byte liên tiếp từ offset thành số nguyên.
-    # Mặt nạ 0x7FFFFFFF đặt bit cao nhất về 0, giữ lại 31 bit thấp.
+    # Read four bytes starting at the offset as a big-endian integer.
+    # The mask 0x7FFFFFFF clears the highest bit and keeps the lowest 31 bits.
     value = int.from_bytes(mac[offset:offset + 4], "big") & 0x7FFFFFFF
 
-    # Lấy digits chữ số cuối rồi thêm số 0 ở đầu nếu thiếu.
-    # Ví dụ, với digits = 6, kết quả 12345 sẽ thành "012345".
+    # Keep the requested number of trailing digits and pad with leading zeros.
+    # For example, with digits = 6, 12345 becomes "012345".
     return str(value % 10 ** digits).zfill(digits)

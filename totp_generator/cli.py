@@ -1,4 +1,4 @@
-"""Nhập khóa Base32 mẫu và hiển thị mã TOTP trong terminal."""
+"""Read a sample Base32 key and display a TOTP code in the terminal."""
 
 import sys
 import time
@@ -8,11 +8,11 @@ from totp_generator.totp import generate_totp
 
 def main() -> int:
     try:
-        secret = input("Nhập khóa Base32 mẫu > ").strip()
+        secret = input("Enter a sample Base32 key > ").strip()
         timestamp = int(time.time())
         code = generate_totp(secret, timestamp)
     except (EOFError, ValueError):
-        print("Vui lòng nhập khóa Base32 mẫu hợp lệ.", file=sys.stderr)
+        print("Please enter a valid sample Base32 key.", file=sys.stderr)
         return 1
 
     print(code)

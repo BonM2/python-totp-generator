@@ -16,10 +16,10 @@ A desktop GUI, QR scanning, and operating-system key storage are possible future
 
 Use Python 3.7 or later. The project uses only the standard library, including `hmac.digest()`, which was introduced in Python 3.7. [Python `hmac` documentation](https://docs.python.org/3/library/hmac.html#hmac.digest)
 
-Open PowerShell in the repository root and run the CLI. The `-X utf8` option tells Python to use UTF-8 for its Vietnamese prompt and messages.
+Open PowerShell in the repository root and run the CLI.
 
 ```powershell
-python -X utf8 -m totp_generator.cli
+python -m totp_generator.cli
 ```
 
 When prompted, paste the public test key shown in the example below. The CLI prints a code for the current time and exits.

@@ -3,15 +3,15 @@ import unittest
 from totp_generator.totp import generate_totp
 
 
-# Dùng cùng khóa Base32 mẫu cho cả ba bài kiểm thử.
+# Use the same sample Base32 key for all three tests.
 SAMPLE_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
 
 
 class GenerateTotpTests(unittest.TestCase):
-    # unittest tự tìm các phương thức có tên bắt đầu bằng test_.
+    # unittest discovers methods whose names start with test_.
     def test_matches_rfc_6238_sha1_vectors(self):
-        # Mỗi cặp gồm timestamp tính bằng giây và mã SHA-1 8 chữ số
-        # mong đợi theo Phụ lục B của RFC 6238.
+        # Each pair contains a timestamp in seconds and the expected eight-digit
+        # HMAC-SHA1 TOTP code from Appendix B of RFC 6238.
         vectors = (
             (59, "94287082"),
             (1111111109, "07081804"),
@@ -21,24 +21,24 @@ class GenerateTotpTests(unittest.TestCase):
             (20000000000, "65353130"),
         )
 
-        # subTest ghi rõ timestamp nếu kết quả sai và vẫn kiểm tra các cặp còn lại.
+        # Report the timestamp on failure and continue checking the remaining pairs.
         for timestamp, expected in vectors:
             with self.subTest(timestamp=timestamp):
                 self.assertEqual(generate_totp(SAMPLE_SECRET, timestamp, digits=8), expected)
 
     def test_changes_at_period_boundary(self):
-        # Giây 29 là cuối chu kỳ đầu tiên, giây 30 bắt đầu chu kỳ kế tiếp.
+        # Second 29 ends the first time step. Second 30 starts the next one.
         before_boundary = generate_totp(SAMPLE_SECRET, 29)
         at_boundary = generate_totp(SAMPLE_SECRET, 30)
 
-        # Giây 28 và 29 cùng chu kỳ, nên phải cho cùng mã.
+        # Seconds 28 and 29 are in the same time step and produce the same code.
         self.assertEqual(generate_totp(SAMPLE_SECRET, 28), before_boundary)
-        # Với khóa mẫu này, mã thay đổi khi bước sang giây 30.
+        # With this sample key, the code changes at second 30.
         self.assertNotEqual(before_boundary, at_boundary)
-        # Mã của chu kỳ mới giữ nguyên đến hết giây 59.
+        # The new code stays the same through second 59.
         self.assertEqual(at_boundary, generate_totp(SAMPLE_SECRET, 59))
 
     def test_default_code_preserves_leading_zero(self):
-        # Bỏ qua digits để kiểm tra mặc định 6 chữ số. So sánh cả chuỗi
-        # để phát hiện nếu kết quả bị mất số 0 ở đầu.
+        # Omit digits to test the six-digit default. Compare the full string
+        # to catch a missing leading zero.
         self.assertEqual(generate_totp(SAMPLE_SECRET, 1111111109), "081804")
